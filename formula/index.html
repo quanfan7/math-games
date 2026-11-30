@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>公式大闯关 · 宇数研析</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1226;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#fff;overflow:hidden}
+#wrap{position:relative;width:min(100vw,56.25vh);aspect-ratio:9/16;max-height:100vh;background:linear-gradient(180deg,#1b2050 0%,#252a6b 55%,#31256b 100%);overflow:hidden;border-radius:0}
+canvas{display:block;width:100%;height:100%}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,12,35,.72);backdrop-filter:blur(2px);z-index:5}
+.hidden{display:none!important}
+.logo{font-size:15px;letter-spacing:2px;color:#ffd94d;border:1.5px solid #ffd94d;border-radius:999px;padding:5px 14px;margin-bottom:14px}
+h1{font-size:42px;line-height:1.15;margin-bottom:10px}
+h1 .hl{color:#ffd94d}
+.sub{font-size:16px;color:#cfd3ff;line-height:1.6;margin-bottom:22px}
+.btn{background:#ffd94d;color:#221a00;font-size:19px;font-weight:700;border:none;border-radius:999px;padding:14px 42px;cursor:pointer;box-shadow:0 6px 0 #c9a227}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #c9a227}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid #8f96e8;box-shadow:none;font-size:15px;padding:10px 26px;margin-top:12px}
+.how{font-size:13.5px;color:#aab0e8;line-height:1.9;margin-bottom:24px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 14px;font-size:15px;font-weight:700;z-index:3;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+#qbar{position:absolute;top:46px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);border:1.5px solid #ffd94d;color:#ffd94d;font-size:24px;font-weight:800;border-radius:14px;padding:6px 22px;z-index:3;white-space:nowrap}
+#scoreBig{font-size:56px;color:#ffd94d;font-weight:900;line-height:1}
+.cta{margin-top:18px;background:rgba(255,217,77,.12);border:1.5px dashed #ffd94d;border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.7;color:#ffe98a}
+.small{font-size:12.5px;color:#9aa0d8;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="540" height="960"></canvas>
+  <div id="hud" class="hidden"><span id="hudScore">得分 0</span><span id="hudSquad">🧑‍🤝‍🧑 队伍 5</span><span id="hudLevel">第 1 关</span></div>
+  <div id="qbar" class="hidden">3 + 4 = ?</div>
+
+  <div id="startScr" class="screen">
+    <div class="logo">宇数研析 · 公式大闯关</div>
+    <h1>选对公式<br><span class="hl">带队闯关！</span></h1>
+    <p class="sub">🐼 阿宝带队出发<br>选对公式的门，队伍壮大；选错，队员掉队</p>
+    <p class="how">👆 点屏幕左 / 右，或用 ← → 方向键选门<br>⏱ 60 秒，16 条考研公式随机考<br>🏆 打败最后的 Boss 队伍通关</p>
+    <button class="btn" id="startBtn">开始闯关</button>
+    <p class="small">考研数学 · 公式速测<br>淘宝搜索店铺：宇数研析</p>
+  </div>
+
+  <div id="endScr" class="screen hidden">
+    <div class="logo">宇数研析 · 公式大闯关</div>
+    <p class="sub" id="endTitle" style="margin-bottom:6px">闯关结束！</p>
+    <div id="scoreBig">0</div>
+    <p class="sub" id="endStats" style="margin-top:8px"></p>
+    <button class="btn" id="againBtn">再来一局</button>
+    <button class="btn ghost" id="shareBtn">生成成绩图晒一晒</button>
+    <div class="cta">练熟了再来挑战 👇<br><b>淘宝搜索店铺：宇数研析</b><br>《考研数学公式手册》¥9.9<br>《考研数学基础精讲》¥49.9</div>
+    <p class="small">Prof. Liu, Ph.D., FRSA 原创精编</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const W=540,H=960,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let S=null,raf=null,lastTs=0;
+
+// ---------- formula bank (one correct + one plausible wrong per item) ----------
+const BANK=[
+ ["(x²)′ = ?","2x","x²"],["∫ x dx = ?","x²/2 + C","x² + C"],
+ ["sin²x + cos²x = ?","1","0"],["lim(x→0) sin x / x = ?","1","0"],
+ ["(eˣ)′ = ?","eˣ","x·eˣ⁻¹"],["(ln x)′ = ?","1/x","x"],
+ ["a⁰ = ? (a≠0)","1","0"],["(x³)′ = ?","3x²","x³"],
+ ["∫ 1/x dx = ?","ln|x| + C","1/x² + C"],["(sin x)′ = ?","cos x","−sin x"],
+ ["(cos x)′ = ?","−sin x","sin x"],["lim(x→∞) 1/x = ?","0","1"],
+ ["√a · √b = ? (a,b≥0)","√(ab)","√(a+b)"],["logₐ 1 = ?","0","1"],
+ ["(uv)′ = ?","u′v + uv′","u′v′"],["1 + tan²x = ?","sec²x","csc²x"],
+];
+let bankOrder=[...BANK.keys()];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function genQ(level){
+  if(bankOrder.length===0) bankOrder=shuffle([...BANK.keys()]);
+  const [text,ans,wrong]=BANK[bankOrder.pop()];
+  return {text,ans,wrong};
+}
+function wrongAns(ans){return ans;}
+
+// ---------- game state ----------
+function newGame(){
+  return {t:0,timeLeft:60,score:0,squad:5,correct:0,total:0,level:1,
+    lane:0,laneX:W/2,targetX:W/2,gateY:-260,gate:null,speed:300,state:'run',flash:0,flashOk:true,boss:false,over:false};
+}
+function nextGate(){
+  const level = S.timeLeft>40?1 : S.timeLeft>20?2 : 3;
+  S.level=level;
+  const q=genQ(level);
+  const correctLeft=Math.random()<0.5;
+  S.gate={q,leftVal:correctLeft?q.ans:q.wrong,rightVal:correctLeft?q.wrong:q.ans,correctLeft};
+  S.gateY=-240;
+  $('qbar').textContent=q.text;
+  S.speed=300+(3-level)*10+(60-S.timeLeft)*2.2;
+}
+function startGame(){
+  S=newGame(); nextGate();
+  $('startScr').classList.add('hidden'); $('endScr').classList.add('hidden');
+  $('hud').classList.remove('hidden'); $('qbar').classList.remove('hidden');
+  lastTs=performance.now();
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+function endGame(win){
+  S.over=true;
+  $('hud').classList.add('hidden'); $('qbar').classList.add('hidden');
+  $('endTitle').textContent = win?'🎉 通关啦！打败了 Boss 队伍！':(S.squad<=0?'😢 队员掉光了，再练练公式吧！':'⏱ 时间到！');
+  $('scoreBig').textContent=S.score;
+  $('endStats').innerHTML='答对 '+S.correct+' / '+S.total+' 题 · 最终队伍 '+Math.max(S.squad,0)+' 人<br>'+(S.correct>=12?'公式小达人！':S.correct>=7?'很不错，继续加油！':'翻翻公式手册，下次闯得更远');
+  $('endScr').classList.remove('hidden');
+  if(raf)cancelAnimationFrame(raf);
+  draw();
+}
+
+// ---------- input ----------
+function choose(side){ // -1 left, +1 right
+  if(!S||S.over)return;
+  S.lane=side; S.targetX = side<0? W*0.27 : W*0.73;
+}
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width;
+  choose(x<0.5?-1:1);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')choose(-1);
+  if(e.key==='ArrowRight')choose(1);
+});
+
+// ---------- loop ----------
+function loop(ts){
+  if(!S||S.over)return;
+  const dt=Math.min((ts-lastTs)/1000,0.05); lastTs=ts;
+  S.t+=dt; S.timeLeft-=dt;
+  if(S.timeLeft<=0){S.timeLeft=0; endGame(S.squad>0); return;}
+  S.laneX += (S.targetX-S.laneX)*Math.min(1,dt*10);
+  S.gateY += S.speed*dt;
+  if(S.flash>0)S.flash-=dt;
+  if(S.gateY>H*0.62){ // gate reaches squad line -> judge
+    const pickedLeft = S.lane<0 || (S.lane===0 && S.targetX<=W/2);
+    const ok = pickedLeft===S.gate.correctLeft;
+    S.total++;
+    if(ok){S.correct++; S.squad=Math.min(20,S.squad+2); S.score+=100+S.level*20; S.flashOk=true;}
+    else {S.squad-=3; S.score=Math.max(0,S.score-30); S.flashOk=false;}
+    S.flash=0.45;
+    if(S.squad<=0){endGame(false); return;}
+    if(S.total>=18 && !S.boss){S.boss=true; S.score+=200;}
+    nextGate();
+  }
+  $('hudScore').textContent='得分 '+S.score;
+  $('hudSquad').textContent='🧑‍🤝‍🧑 队伍 '+S.squad;
+  $('hudLevel').textContent='第 '+S.level+' 关 · '+Math.ceil(S.timeLeft)+'s';
+  draw();
+  raf=requestAnimationFrame(loop);
+}
+
+// ---------- drawing ----------
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // road
+  ctx.fillStyle='#2b3179'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#232861'; ctx.fillRect(W*0.08,0,W*0.84,H);
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=4; ctx.setLineDash([26,30]); ctx.lineDashOffset=-(S?S.t*300:0);
+  ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+  if(!S)return;
+  // gates
+  const gy=S.gateY, gw=W*0.40, gh=150, y2=gy+gh;
+  drawGate(W*0.06,gy,gw,gh,S.gate.leftVal,'#3ecf6e');
+  drawGate(W*0.54,gy,gw,gh,S.gate.rightVal,'#ff5d7a');
+  // squad (panda leader + members)
+  const sx=S.laneX, sy=H*0.70;
+  if(S.flash>0){ctx.fillStyle=S.flashOk?'rgba(62,207,110,.25)':'rgba(255,60,80,.28)'; ctx.fillRect(0,0,W,H);}
+  ctx.font='54px serif'; ctx.textAlign='center';
+  ctx.fillText('🐼',sx,sy);
+  ctx.font='30px serif';
+  const n=Math.min(S.squad,12);
+  for(let i=0;i<n;i++){ const dx=(i%4-1.5)*44, dy=44+Math.floor(i/4)*40+Math.sin(S.t*8+i)*2; ctx.fillText('🐰',sx+dx,sy+dy); }
+  ctx.fillStyle='#fff'; ctx.font='700 17px sans-serif';
+  ctx.fillText('队伍 '+S.squad+' 人',sx,sy+150);
+  // boss tease in final level
+  if(S.level===3){ctx.font='44px serif'; ctx.fillText('👹',W/2,70+Math.sin(S.t*3)*5); ctx.font='700 14px sans-serif'; ctx.fillStyle='#ffb3c0'; ctx.fillText('Boss 在终点等你…',W/2,92+Math.sin(S.t*3)*5);}
+}
+function drawGate(x,y,w,h,val,color){
+  ctx.fillStyle='rgba(0,0,0,.35)'; roundRect(x,y,w,h,16); ctx.fill();
+  ctx.strokeStyle=color; ctx.lineWidth=5; roundRect(x,y,w,h,16); ctx.stroke();
+  ctx.fillStyle='#fff'; const fs=String(val).length<=2?58:String(val).length<=4?46:34; ctx.font='900 '+fs+'px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(val,x+w/2,y+h/2+20);
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+// ---------- share score card ----------
+$('shareBtn').addEventListener('click',()=>{
+  const c=document.createElement('canvas'); c.width=540; c.height=720; const g=c.getContext('2d');
+  g.fillStyle='#252a6b'; g.fillRect(0,0,540,720);
+  g.strokeStyle='#ffd94d'; g.lineWidth=4; g.strokeRect(18,18,504,684);
+  g.textAlign='center'; g.fillStyle='#ffd94d'; g.font='700 26px sans-serif';
+  g.fillText('宇数研析 · 公式大闯关',270,90);
+  g.font='80px serif'; g.fillText('🐼',270,200);
+  g.fillStyle='#fff'; g.font='900 90px sans-serif'; g.fillText(S?S.score:0,270,330);
+  g.font='24px sans-serif'; g.fillText('答对 '+(S?S.correct:0)+' 题 · 队伍 '+(S?Math.max(S.squad,0):0)+' 人',270,390);
+  g.fillStyle='#ffe98a'; g.font='700 28px sans-serif';
+  g.fillText('你能超过我吗？',270,480);
+  g.font='22px sans-serif'; g.fillText('淘宝搜索店铺：宇数研析',270,600);
+  g.fillStyle='#9aa0d8'; g.font='16px sans-serif'; g.fillText('考研数学公式手册 · 原创精编',270,640);
+  const a=document.createElement('a'); a.download='公式大闯关-成绩.png'; a.href=c.toDataURL('image/png'); a.click();
+});
+$('startBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+// idle background
+S=newGame(); S.gate={leftVal:7,rightVal:9}; draw();
+</script>
+</body>
+</html>
