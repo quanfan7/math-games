@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>蛋蛋大闯关 · 宇数研析</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1226;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#fff;overflow:hidden}
+#wrap{position:relative;width:min(100vw,56.25vh);aspect-ratio:9/16;max-height:100vh;background:linear-gradient(180deg,#1b2050 0%,#252a6b 55%,#31256b 100%);overflow:hidden;border-radius:0}
+canvas{display:block;width:100%;height:100%}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,12,35,.72);backdrop-filter:blur(2px);z-index:5}
+.hidden{display:none!important}
+.logo{font-size:15px;letter-spacing:2px;color:#ffd94d;border:1.5px solid #ffd94d;border-radius:999px;padding:5px 14px;margin-bottom:14px}
+h1{font-size:42px;line-height:1.15;margin-bottom:10px}
+h1 .hl{color:#ffd94d}
+.sub{font-size:16px;color:#cfd3ff;line-height:1.6;margin-bottom:22px}
+.btn{background:#ffd94d;color:#221a00;font-size:19px;font-weight:700;border:none;border-radius:999px;padding:14px 42px;cursor:pointer;box-shadow:0 6px 0 #c9a227}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #c9a227}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid #8f96e8;box-shadow:none;font-size:15px;padding:10px 26px;margin-top:12px}
+.how{font-size:13.5px;color:#aab0e8;line-height:1.9;margin-bottom:24px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 14px;font-size:15px;font-weight:700;z-index:3;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+#qbar{position:absolute;top:46px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);border:1.5px solid #ffd94d;color:#ffd94d;font-size:24px;font-weight:800;border-radius:14px;padding:6px 22px;z-index:3;white-space:nowrap}
+#scoreBig{font-size:56px;color:#ffd94d;font-weight:900;line-height:1}
+.cta{margin-top:18px;background:rgba(255,217,77,.12);border:1.5px dashed #ffd94d;border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.7;color:#ffe98a}
+.small{font-size:12.5px;color:#9aa0d8;margin-top:14px;line-height:1.6}
+.statline{font-size:13px;color:#cfd3ff;margin-top:10px;line-height:1.6}
+.cta a{color:#ffe98a;text-decoration:underline}
+#endScr{justify-content:flex-start;overflow-y:auto;padding-top:26px;padding-bottom:26px}
+#wheelBox{margin-top:20px;background:rgba(255,255,255,.06);border:1.5px solid #8f96e8;border-radius:16px;padding:16px 14px;width:100%;max-width:340px}
+.wheelTitle{font-size:19px;font-weight:800;color:#ffd94d;margin-bottom:4px}
+.wheelNote{font-size:12.5px;color:#aab0e8;line-height:1.6}
+#wheelWrap{position:relative;width:260px;height:260px;margin:10px auto 4px}
+#wheelCv{width:260px;height:260px}
+#wheelPtr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);color:#ffd94d;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.6);z-index:2}
+#spinInfo{font-size:13px;color:#cfd3ff;margin:6px 0 10px}
+#spinBtn{font-size:17px;padding:12px 34px}
+button:disabled{cursor:default}
+#wheelResult{font-size:14.5px;color:#ffe98a;line-height:1.6;margin-top:12px;min-height:22px}
+#prizeBox{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.couponBtn{text-decoration:none;display:inline-block;background:#ff5d7a;color:#fff;box-shadow:0 6px 0 #c23a54;font-size:17px;padding:12px 30px}
+.prodLink{color:#ffd94d;font-size:14.5px;text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="540" height="960"></canvas>
+  <div id="hud" class="hidden"><span id="hudScore">得分 0</span><span id="hudSquad">🥚 蛋蛋队 5</span><span id="hudLevel">第 1 关</span></div>
+  <div id="qbar" class="hidden">3 + 4 = ?</div>
+
+  <div id="startScr" class="screen">
+    <div class="logo">宇数研析 · 蛋蛋大闯关</div>
+    <h1>选对算术门<br><span class="hl">带蛋蛋队闯关！</span></h1>
+    <p class="sub">🥚 蛋蛋小队出发啦<br>选对答案的门，队伍壮大；选错，队员掉队</p>
+    <p class="how">👆 点屏幕左 / 右，或用 ← → 方向键选门<br>🚧 路障只堵一边：站到另一边躲开它，撞上损失 2 名队员<br>⏱ 60 秒，3 关越来越难<br>🏆 打败最后的 Boss 队伍通关</p>
+    <button class="btn" id="startBtn">开始闯关</button>
+    <button class="btn ghost" id="checkinBtn">📅 每日签到 +20 积分 +1 次抽奖</button>
+    <p class="statline" id="startStats"></p>
+    <p class="statline" id="deviceStats"></p>
+    <p class="small">小学口算 · 避障大冒险<br>淘宝搜索店铺：宇数研析</p>
+  </div>
+
+  <div id="endScr" class="screen hidden">
+    <div class="logo">宇数研析 · 蛋蛋大闯关</div>
+    <p class="sub" id="endTitle" style="margin-bottom:6px">闯关结束！</p>
+    <div id="scoreBig">0</div>
+    <p class="sub" id="endStats" style="margin-top:8px"></p>
+    <button class="btn" id="againBtn">再来一局</button>
+    <button class="btn ghost" id="shareBtn">生成成绩图晒一晒</button>
+    <div id="wheelBox">
+      <div class="wheelTitle">🎁 幸运大转盘</div>
+      <p class="wheelNote">完成一局可抽奖 1 次 · 每日签到也可得抽奖机会<br>中奖概率：满50减8元券 10% · 满20减3元券 35% · +50游戏积分 25% · 再抽一次 10% · 谢谢参与 20%</p>
+      <div id="wheelWrap"><canvas id="wheelCv" width="300" height="300"></canvas><div id="wheelPtr">▼</div></div>
+      <p id="spinInfo"></p>
+      <button class="btn" id="spinBtn">开始抽奖</button>
+      <p id="wheelResult"></p>
+      <div id="prizeBox" class="hidden">
+        <a class="btn couponBtn" id="couponBtn" href="#" target="_blank" rel="noopener">领券购买</a>
+        <a class="prodLink" id="prizeProdLink" href="#" target="_blank" rel="noopener"></a>
+      </div>
+      <button class="btn ghost" id="exchangeBtn">100 游戏积分兑换 1 次抽奖</button>
+      <p class="statline" id="endPoints"></p>
+    </div>
+    <div class="cta">练熟了再来挑战 👇<br><b>淘宝搜索店铺：宇数研析</b><br><a data-prod="main" href="https://item.taobao.com/item.htm?id=1102590401750" target="_blank" rel="noopener">《小学数学口算计算天天练》¥19.9</a><br><a data-prod="second" href="https://item.taobao.com/item.htm?id=1103725048043" target="_blank" rel="noopener">《小学数学单位换算专项》¥9.9</a></div>
+    <p class="small">Prof. Liu, Ph.D., FRSA 原创精编</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const W=540,H=960,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let S=null,raf=null,lastTs=0;
+
+// ================= CONFIG（上线配置：替换占位链接即可） =================
+// 优惠券领取链接：把 https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=f4026760d2eb4678937a094cb4cecaa8&toolName=shopCoupon / https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=434bc5735b2a4ab6a4d7e91b6fdbd488&toolName=shopCoupon 换成淘宝真实领券链接
+const COUPON_LINKS = { tier3: "https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=f4026760d2eb4678937a094cb4cecaa8&toolName=shopCoupon", tier8: "https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=434bc5735b2a4ab6a4d7e91b6fdbd488&toolName=shopCoupon" };
+// 商品链接：原文件没有淘宝商品详情页链接，以下为淘宝搜索链接（搜到店铺/商品）
+const PRODUCT_LINKS = {
+  main:   { name: "《小学数学口算计算天天练》", price: "¥19.9", url: "https://item.taobao.com/item.htm?id=1102590401750" },
+  second: { name: "《小学数学单位换算专项》",   price: "¥9.9",  url: "https://item.taobao.com/item.htm?id=1103725048043" }
+};
+const SHOP_SEARCH_PHRASE = "淘宝搜索店铺：宇数研析";
+const LS_KEY = "ysyx_egg_gate_v2";
+// ================= /CONFIG =================
+
+// ---------- deterministic-ish question generator ----------
+function genQ(level){
+  let a,b,op,ans;
+  if(level===1){ op=Math.random()<0.5?'+':'-'; a=2+Math.floor(Math.random()*18); b=1+Math.floor(Math.random()*Math.min(a,15)); if(op==='-'&&b>a)[a,b]=[b,a]; }
+  else if(level===2){ const r=Math.random(); if(r<0.45){op='×';a=2+Math.floor(Math.random()*8);b=2+Math.floor(Math.random()*9);} else if(r<0.75){op='+';a=15+Math.floor(Math.random()*60);b=9+Math.floor(Math.random()*50);} else {op='-';a=30+Math.floor(Math.random()*60);b=9+Math.floor(Math.random()*a);} }
+  else { const r=Math.random(); if(r<0.5){op='×';a=6+Math.floor(Math.random()*7);b=4+Math.floor(Math.random()*9);} else if(r<0.8){op='÷';b=3+Math.floor(Math.random()*9);ans=3+Math.floor(Math.random()*9);a=b*ans;return{a,b,op,ans,text:a+' ÷ '+b+' = ?'};} else {op='+';a=48+Math.floor(Math.random()*90);b=27+Math.floor(Math.random()*80);} }
+  ans = op==='+'?a+b : op==='-'?a-b : a*b;
+  return {a,b,op,ans,text:a+' '+op+' '+b+' = ?'};
+}
+function wrongAns(ans){
+  const d=[1,-1,2,-2,10,-10,3,-3][Math.floor(Math.random()*8)];
+  let w=ans+d; if(w===ans||w<0)w=ans+4; return w;
+}
+
+// ---------- game state ----------
+function newGame(){
+  return {t:0,timeLeft:60,score:0,squad:5,correct:0,total:0,level:1,
+    lane:0,laneX:W/2,targetX:W/2,gateY:-260,gate:null,speed:300,state:'run',flash:0,flashOk:true,boss:false,over:false,barrier:null,nextBarrierAt:1.4,dodged:0};
+}
+function nextGate(){
+  const level = S.timeLeft>40?1 : S.timeLeft>20?2 : 3;
+  S.level=level;
+  const q=genQ(level);
+  const correctLeft=Math.random()<0.5;
+  S.gate={q,leftVal:correctLeft?q.ans:wrongAns(q.ans),rightVal:correctLeft?wrongAns(q.ans):q.ans,correctLeft};
+  S.gateY=-240;
+  $('qbar').textContent=q.text;
+  S.speed=300+(3-level)*10+(60-S.timeLeft)*2.2;
+}
+function startGame(){
+  S=newGame(); nextGate();
+  $('startScr').classList.add('hidden'); $('endScr').classList.add('hidden');
+  $('hud').classList.remove('hidden'); $('qbar').classList.remove('hidden');
+  lastTs=performance.now();
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+function endGame(win){
+  S.over=true;
+  $('hud').classList.add('hidden'); $('qbar').classList.add('hidden');
+  $('endTitle').textContent = win?'🎉 通关啦！打败了 Boss 队伍！':(S.squad<=0?'😢 蛋蛋队员掉光了，再练练口算吧！':'⏱ 时间到！');
+  $('scoreBig').textContent=S.score;
+  $('endStats').innerHTML='答对 '+S.correct+' / '+S.total+' 题 · 躲开路障 '+S.dodged+' 个 · 最终蛋蛋队 '+Math.max(S.squad,0)+' 个<br>'+(S.correct>=12?'口算小达人！':S.correct>=7?'很不错，继续加油！':'天天练一练，下次闯得更远');
+  onRunFinished();
+  $('endScr').classList.remove('hidden');
+  if(raf)cancelAnimationFrame(raf);
+  draw();
+}
+
+// ---------- input ----------
+function choose(side){ // -1 left, +1 right
+  if(!S||S.over)return;
+  S.lane=side; S.targetX = side<0? W*0.27 : W*0.73;
+}
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width;
+  choose(x<0.5?-1:1);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')choose(-1);
+  if(e.key==='ArrowRight')choose(1);
+});
+
+// ---------- loop ----------
+function loop(ts){
+  if(!S||S.over)return;
+  const dt=Math.min((ts-lastTs)/1000,0.05); lastTs=ts;
+  S.t+=dt; S.timeLeft-=dt;
+  if(S.timeLeft<=0){S.timeLeft=0; endGame(S.squad>0); return;}
+  S.laneX += (S.targetX-S.laneX)*Math.min(1,dt*10);
+  S.gateY += S.speed*dt;
+  // 路障：只堵住一边车道，随路面滚动；站在另一边躲开，撞上固定损失 2 名队员
+  if(S.t>S.nextBarrierAt && !S.barrier){ S.barrier={y:-70,lane:Math.random()<0.5?-1:1,judged:false}; }
+  if(S.barrier){
+    S.barrier.y+=S.speed*dt;
+    if(!S.barrier.judged && S.barrier.y+54>=H*0.70-58){
+      S.barrier.judged=true;
+      const pLane=(S.lane<0||(S.lane===0&&S.targetX<=W/2))?-1:1;
+      if(pLane===S.barrier.lane){
+        S.squad-=2; S.score=Math.max(0,S.score-20); S.flash=0.45; S.flashOk=false;
+        if(S.squad<=0){ endGame(false); return; }
+      } else { S.dodged++; S.score+=30; }
+    }
+    if(S.barrier.y>H+90){ S.barrier=null; S.nextBarrierAt=S.t+1.8+Math.random()*1.4; }
+  }
+  if(S.flash>0)S.flash-=dt;
+  if(S.gateY>H*0.62){ // gate reaches squad line -> judge
+    const pickedLeft = S.lane<0 || (S.lane===0 && S.targetX<=W/2);
+    const ok = pickedLeft===S.gate.correctLeft;
+    S.total++;
+    if(ok){S.correct++; S.squad=Math.min(20,S.squad+2); S.score+=100+S.level*20; S.flashOk=true;}
+    else {S.squad-=3; S.score=Math.max(0,S.score-30); S.flashOk=false;}
+    S.flash=0.45;
+    if(S.squad<=0){endGame(false); return;}
+    if(S.total>=18 && !S.boss){S.boss=true; S.score+=200;}
+    nextGate();
+  }
+  $('hudScore').textContent='得分 '+S.score;
+  $('hudSquad').textContent='🥚 蛋蛋队 '+S.squad;
+  $('hudLevel').textContent='第 '+S.level+' 关 · '+Math.ceil(S.timeLeft)+'s';
+  draw();
+  raf=requestAnimationFrame(loop);
+}
+
+// ---------- drawing ----------
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // road
+  ctx.fillStyle='#2b3179'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#232861'; ctx.fillRect(W*0.08,0,W*0.84,H);
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=4; ctx.setLineDash([26,30]); ctx.lineDashOffset=-(S?S.t*300:0);
+  ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+  if(!S)return;
+  // gates
+  const gy=S.gateY, gw=W*0.40, gh=150, y2=gy+gh;
+  drawGate(W*0.06,gy,gw,gh,S.gate.leftVal,'#3ecf6e');
+  drawGate(W*0.54,gy,gw,gh,S.gate.rightVal,'#ff5d7a');
+  // barrier (drawn under the squad)
+  if(S.barrier) drawBarrier(S.barrier.lane<0?W*0.06:W*0.54, S.barrier.y, W*0.40, 54);
+  // squad (egg leader + egg members — all original canvas art)
+  const sx=S.laneX, sy=H*0.70;
+  if(S.flash>0){ctx.fillStyle=S.flashOk?'rgba(62,207,110,.25)':'rgba(255,60,80,.28)'; ctx.fillRect(0,0,W,H);}
+  drawEgg(sx,sy+6,1.15,true);
+  const n=Math.min(S.squad,11);
+  for(let i=0;i<n;i++){ const dx=(i%4-1.5)*46, dy=54+Math.floor(i/4)*44+Math.sin(S.t*8+i)*2; drawEgg(sx+dx,sy+dy,0.72,false); }
+  ctx.fillStyle='#fff'; ctx.font='700 17px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('蛋蛋小队 ×'+S.squad,sx,sy+150);
+  // boss tease in final level
+  if(S.level===3){ctx.font='44px serif'; ctx.fillText('👹',W/2,70+Math.sin(S.t*3)*5); ctx.font='700 14px sans-serif'; ctx.fillStyle='#ffb3c0'; ctx.fillText('Boss 在终点等你…',W/2,92+Math.sin(S.t*3)*5);}
+}
+function drawGate(x,y,w,h,val,color){
+  ctx.fillStyle='rgba(0,0,0,.35)'; roundRect(x,y,w,h,16); ctx.fill();
+  ctx.strokeStyle=color; ctx.lineWidth=5; roundRect(x,y,w,h,16); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='900 58px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(val,x+w/2,y+h/2+20);
+}
+function drawEgg(x,y,s,leader){
+  // original egg character: rounded egg body (wider at the bottom), simple face. y = baseline (bottom of egg)
+  const w=46*s, h=58*s;
+  ctx.save(); ctx.translate(x,y);
+  const g=ctx.createLinearGradient(0,-h,0,0);
+  g.addColorStop(0,'#fffdf6'); g.addColorStop(1,'#ffe9c4');
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.moveTo(0,-h);
+  ctx.bezierCurveTo(w*0.52,-h, w*0.62,-h*0.40, w*0.50,-h*0.15);
+  ctx.bezierCurveTo(w*0.42,0, -w*0.42,0, -w*0.50,-h*0.15);
+  ctx.bezierCurveTo(-w*0.62,-h*0.40, -w*0.52,-h, 0,-h);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle=leader?'#f5a623':'#d9a05b'; ctx.lineWidth=leader?3.5:2.5; ctx.stroke();
+  const ey=-h*0.50;
+  ctx.fillStyle='#33334d';
+  ctx.beginPath(); ctx.arc(-w*0.17,ey,2.7*s,0,7); ctx.arc(w*0.17,ey,2.7*s,0,7); ctx.fill();
+  ctx.strokeStyle='#33334d'; ctx.lineWidth=2*s; ctx.beginPath(); ctx.arc(0,-h*0.42,w*0.13,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  ctx.fillStyle='rgba(255,120,150,.55)';
+  ctx.beginPath(); ctx.arc(-w*0.31,-h*0.38,4.2*s,0,7); ctx.arc(w*0.31,-h*0.38,4.2*s,0,7); ctx.fill();
+  if(leader){ ctx.font=(20*s)+'px serif'; ctx.textAlign='center'; ctx.fillText('⭐',0,-h-4); }
+  ctx.restore();
+}
+function drawBarrier(x,y,w,h){
+  ctx.save();
+  roundRect(x,y,w,h,10); ctx.clip();
+  ctx.fillStyle='#ffffff'; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle='#ff4757';
+  for(let i=-1;i<9;i++){ ctx.beginPath(); ctx.moveTo(x+i*34,y+h); ctx.lineTo(x+i*34+17,y); ctx.lineTo(x+i*34+34,y); ctx.lineTo(x+i*34+17,y+h); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle='#b3232f'; ctx.lineWidth=4; roundRect(x,y,w,h,10); ctx.stroke();
+  ctx.font='26px serif'; ctx.textAlign='center'; ctx.fillText('🚧',x+w/2,y+h/2+9);
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+// ---------- 游戏积分 / 每日签到 / 幸运大转盘（仅 localStorage 本机记录） ----------
+// 概率如实标注：减8元券 10% · 减3元券 35% · +50游戏积分 25% · 再抽一次 10% · 谢谢参与 20%
+const PRIZES=[
+  {key:'tier8', label:'减8元券', sub:'满50可用', color:'#ff5d7a', weight:10},
+  {key:'tier3', label:'减3元券', sub:'满20可用', color:'#ffd94d', weight:35},
+  {key:'points', label:'+50', sub:'游戏积分', color:'#3ecf6e', weight:25},
+  {key:'respin', label:'再抽一次', sub:'机会+1', color:'#4da3ff', weight:10},
+  {key:'thanks', label:'谢谢参与', sub:'再接再厉', color:'#8f96e8', weight:20}
+];
+const TOTAL_W=PRIZES.reduce((s,p)=>s+p.weight,0);
+let _acc=0; PRIZES.forEach(p=>{p.a0=_acc; _acc+=p.weight/TOTAL_W*360; p.a1=_acc;});
+
+const DEF_META={points:0,spins:0,streak:0,lastCheckin:'',totalSpins:0,couponsWon:0};
+let META=loadMeta();
+function loadMeta(){ try{const m=JSON.parse(localStorage.getItem(LS_KEY)); if(m&&typeof m==='object') return Object.assign({},DEF_META,m);}catch(e){} return Object.assign({},DEF_META); }
+function saveMeta(){ try{localStorage.setItem(LS_KEY,JSON.stringify(META));}catch(e){} }
+function todayStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function refreshMetaUI(){
+  const done=META.lastCheckin===todayStr();
+  const cb=$('checkinBtn');
+  cb.textContent=done?'✅ 今日已签到 · 连续 '+META.streak+' 天':'📅 每日签到 +20 积分 +1 次抽奖';
+  cb.disabled=done; cb.style.opacity=done?0.6:1;
+  $('startStats').textContent='🎮 游戏积分 '+META.points+' · 🎁 抽奖机会 '+META.spins+' 次 · 🔥 连续签到 '+META.streak+' 天';
+  $('deviceStats').textContent='本机记录：已抽奖 '+META.totalSpins+' 次 · 已赢优惠券 '+META.couponsWon+' 张';
+  $('spinInfo').textContent='当前抽奖机会 '+META.spins+' 次 · 游戏积分 '+META.points;
+  $('endPoints').textContent='本机记录：已抽奖 '+META.totalSpins+' 次 · 已赢优惠券 '+META.couponsWon+' 张 · 游戏积分仅在本游戏内使用';
+  const eb=$('exchangeBtn');
+  eb.disabled=META.points<100; eb.style.opacity=META.points<100?0.6:1;
+  $('spinBtn').textContent=META.spins>0?'开始抽奖（剩 '+META.spins+' 次）':'开始抽奖（暂无机会）';
+}
+function doCheckin(){
+  const today=todayStr();
+  if(META.lastCheckin===today) return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  META.streak=(META.lastCheckin===todayStr(y))?META.streak+1:1;
+  META.lastCheckin=today;
+  META.points+=20; META.spins+=1;
+  saveMeta(); refreshMetaUI();
+}
+function onRunFinished(){ // 完成一局：+10 游戏积分、+1 次抽奖机会
+  META.points+=10; META.spins+=1; saveMeta();
+  hubMark('finishEgg'); // 活动中心：今日任务进度（完成一局 / 玩过本游戏）
+  $('wheelResult').textContent='本局奖励已到账：+10 游戏积分、+1 次抽奖机会，点「开始抽奖」试试手气！';
+  $('prizeBox').classList.add('hidden');
+  refreshMetaUI();
+}
+function doExchange(){ // 100 游戏积分 = +1 次抽奖
+  if(META.points<100){ $('wheelResult').textContent='游戏积分不足 100，签到、闯关和抽奖都能攒积分。'; return; }
+  META.points-=100; META.spins+=1; saveMeta(); refreshMetaUI();
+  $('wheelResult').textContent='兑换成功：-100 游戏积分，+1 次抽奖机会！';
+}
+
+// ---------- 活动中心共享状态（与活动中心页同源共享 localStorage: ysyx_hub_v1） ----------
+const HUB_KEY='ysyx_hub_v1';
+function hubDef(){ return {lastCheckin:'',streak:0,missions:{date:todayStr(),checkin:false,finishAny:false,playMath:false,playFormula:false,playEgg:false,share:false,claimed:{checkin:false,finish:false,both:false,share:false}},hubPoints:0,pendingSpins:0}; }
+function hubLoad(){
+  let h=hubDef();
+  try{
+    const raw=JSON.parse(localStorage.getItem(HUB_KEY));
+    if(raw&&typeof raw==='object'){
+      h=Object.assign(hubDef(),raw);
+      h.missions=Object.assign(hubDef().missions,raw.missions||{});
+      h.missions.claimed=Object.assign({checkin:false,finish:false,both:false,share:false},(raw.missions||{}).claimed||{});
+    }
+  }catch(e){}
+  if(h.missions.date!==todayStr()){ // 跨天：任务进度清零，活动积分/待领抽奖机会/签到记录保留
+    const keep={hubPoints:h.hubPoints,pendingSpins:h.pendingSpins,lastCheckin:h.lastCheckin,streak:h.streak};
+    h=hubDef(); h.hubPoints=keep.hubPoints; h.pendingSpins=keep.pendingSpins; h.lastCheckin=keep.lastCheckin; h.streak=keep.streak;
+    hubSave(h);
+  }
+  return h;
+}
+function hubSave(h){ try{localStorage.setItem(HUB_KEY,JSON.stringify(h));}catch(e){} }
+function hubMark(what){
+  const h=hubLoad(), today=todayStr();
+  if(what==='checkin'){
+    if(h.lastCheckin!==today){ const y=new Date(); y.setDate(y.getDate()-1); h.streak=(h.lastCheckin===todayStr(y))?h.streak+1:1; h.lastCheckin=today; }
+    h.missions.checkin=true;
+  }
+  else if(what==='finishMath'){ h.missions.finishAny=true; h.missions.playMath=true; }
+  else if(what==='finishFormula'){ h.missions.finishAny=true; h.missions.playFormula=true; }
+  else if(what==='finishEgg'){ h.missions.finishAny=true; h.missions.playEgg=true; }
+  else if(what==='share'){ h.missions.share=true; }
+  hubSave(h);
+}
+$('checkinBtn').addEventListener('click',()=>hubMark('checkin')); // 与游戏内签到同步记入活动中心任务
+$('shareBtn').addEventListener('click',()=>hubMark('share'));     // 生成成绩图 = 一次分享动作
+(function hubConsumeSpins(){ // 打开游戏时，把活动中心兑换的抽奖机会转入本游戏余额（只转一次）
+  const h=hubLoad();
+  if(h.pendingSpins>0){ META.spins+=h.pendingSpins; h.pendingSpins=0; hubSave(h); saveMeta(); }
+})();
+
+// ----- wheel -----
+const wcv=$('wheelCv'), wctx=wcv.getContext('2d');
+let wheelRot=0, spinning=false;
+function drawWheel(){
+  const cx=150, cy=150, R=142;
+  wctx.clearRect(0,0,300,300);
+  PRIZES.forEach(p=>{
+    const a0=(wheelRot+p.a0)*Math.PI/180, a1=(wheelRot+p.a1)*Math.PI/180;
+    wctx.beginPath(); wctx.moveTo(cx,cy); wctx.arc(cx,cy,R,a0,a1); wctx.closePath();
+    wctx.fillStyle=p.color; wctx.fill();
+    wctx.strokeStyle='rgba(15,18,38,.55)'; wctx.lineWidth=2; wctx.stroke();
+    const mid=(a0+a1)/2;
+    wctx.save(); wctx.translate(cx,cy); wctx.rotate(mid);
+    wctx.textAlign='right';
+    wctx.fillStyle=(p.key==='tier3')?'#5a4300':'#ffffff';
+    wctx.font='800 17px sans-serif'; wctx.fillText(p.label,R-12,-2);
+    wctx.font='600 11px sans-serif'; wctx.fillText(p.sub,R-12,14);
+    wctx.restore();
+  });
+  wctx.beginPath(); wctx.arc(cx,cy,30,0,Math.PI*2); wctx.fillStyle='#ffd94d'; wctx.fill();
+  wctx.strokeStyle='#c9a227'; wctx.lineWidth=3; wctx.stroke();
+  wctx.fillStyle='#221a00'; wctx.font='800 15px sans-serif'; wctx.textAlign='center';
+  wctx.fillText('抽奖',cx,cy+5);
+}
+function pickPrize(){
+  let r=Math.random()*TOTAL_W;
+  for(const p of PRIZES){ if(r<p.weight) return p; r-=p.weight; }
+  return PRIZES[PRIZES.length-1];
+}
+function spinWheel(){
+  if(spinning) return;
+  if(META.spins<=0){ $('wheelResult').textContent='暂无抽奖机会：完成一局 +1 次，每日签到 +1 次，也可用 100 游戏积分兑换 1 次。'; return; }
+  spinning=true;
+  META.spins--; META.totalSpins++; saveMeta(); refreshMetaUI();
+  $('prizeBox').classList.add('hidden');
+  const prize=pickPrize();
+  const pad=3, span=prize.a1-prize.a0;
+  const phi=prize.a0+pad+Math.random()*Math.max(1,span-2*pad); // 停在指针（顶部）处的轮盘角度
+  let target=(-90-phi)%360; if(target<0)target+=360;
+  const cur=((wheelRot%360)+360)%360;
+  const delta=(target-cur+360)%360;
+  const startRot=wheelRot, endRot=wheelRot+360*5+delta, dur=3600, t0=performance.now();
+  $('wheelResult').textContent='转动中…';
+  $('spinBtn').disabled=true;
+  (function anim(now){
+    const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,3);
+    wheelRot=startRot+(endRot-startRot)*e;
+    drawWheel();
+    if(t<1) requestAnimationFrame(anim);
+    else { spinning=false; $('spinBtn').disabled=false; applyPrize(prize); }
+  })(t0);
+}
+function applyPrize(p){
+  let msg='';
+  if(p.key==='tier8'||p.key==='tier3'){
+    META.couponsWon++;
+    const isT8=p.key==='tier8';
+    msg='🎉 恭喜抽中'+(isT8?'满50减8元券':'满20减3元券')+'！点下方按钮领券购买：';
+    const cb=$('couponBtn');
+    cb.href=isT8?COUPON_LINKS.tier8:COUPON_LINKS.tier3;
+    cb.textContent=isT8?'领券购买（满50减8元券）':'领券购买（满20减3元券）';
+    const pl=$('prizeProdLink');
+    pl.href=PRODUCT_LINKS.main.url;
+    pl.textContent='搭配购买：'+PRODUCT_LINKS.main.name+' '+PRODUCT_LINKS.main.price+' ›';
+    $('prizeBox').classList.remove('hidden');
+  } else if(p.key==='points'){ META.points+=50; msg='🎉 +50 游戏积分！攒满 100 游戏积分可兑换 1 次抽奖。'; }
+  else if(p.key==='respin'){ META.spins+=1; msg='🎉 再抽一次！抽奖机会 +1，继续点「开始抽奖」。'; }
+  else { msg='谢谢参与～ 完成一局或每日签到都能再得抽奖机会。'; }
+  $('wheelResult').textContent=msg;
+  saveMeta(); refreshMetaUI();
+}
+$('checkinBtn').addEventListener('click',doCheckin);
+$('spinBtn').addEventListener('click',spinWheel);
+$('exchangeBtn').addEventListener('click',doExchange);
+document.querySelectorAll('[data-prod]').forEach(a=>{ const k=a.getAttribute('data-prod'); if(PRODUCT_LINKS[k]) a.href=PRODUCT_LINKS[k].url; });
+drawWheel(); refreshMetaUI();
+
+// ---------- share score card ----------
+$('shareBtn').addEventListener('click',()=>{
+  const c=document.createElement('canvas'); c.width=540; c.height=720; const g=c.getContext('2d');
+  g.fillStyle='#252a6b'; g.fillRect(0,0,540,720);
+  g.strokeStyle='#ffd94d'; g.lineWidth=4; g.strokeRect(18,18,504,684);
+  g.textAlign='center'; g.fillStyle='#ffd94d'; g.font='700 26px sans-serif';
+  g.fillText('宇数研析 · 蛋蛋大闯关',270,90);
+  g.font='80px serif'; g.fillText('🥚',270,200);
+  g.fillStyle='#fff'; g.font='900 90px sans-serif'; g.fillText(S?S.score:0,270,330);
+  g.font='24px sans-serif'; g.fillText('答对 '+(S?S.correct:0)+' 题 · 蛋蛋队 '+(S?Math.max(S.squad,0):0)+' 个',270,390);
+  g.fillStyle='#ffe98a'; g.font='700 28px sans-serif';
+  g.fillText('你能超过我吗？',270,480);
+  g.font='22px sans-serif'; g.fillText('淘宝搜索店铺：宇数研析',270,600);
+  g.fillStyle='#9aa0d8'; g.font='16px sans-serif'; g.fillText('小学数学口算天天练 · 原创精编',270,640);
+  const a=document.createElement('a'); a.download='蛋蛋大闯关-成绩.png'; a.href=c.toDataURL('image/png'); a.click();
+});
+$('startBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+// idle background
+S=newGame(); S.gate={leftVal:7,rightVal:9}; draw();
+</script>
+</body>
+</html>
