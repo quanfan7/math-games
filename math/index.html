@@ -24,6 +24,22 @@ h1 .hl{color:#ffd94d}
 #scoreBig{font-size:56px;color:#ffd94d;font-weight:900;line-height:1}
 .cta{margin-top:18px;background:rgba(255,217,77,.12);border:1.5px dashed #ffd94d;border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.7;color:#ffe98a}
 .small{font-size:12.5px;color:#9aa0d8;margin-top:14px;line-height:1.6}
+.statline{font-size:13px;color:#cfd3ff;margin-top:10px;line-height:1.6}
+.cta a{color:#ffe98a;text-decoration:underline}
+#endScr{justify-content:flex-start;overflow-y:auto;padding-top:26px;padding-bottom:26px}
+#wheelBox{margin-top:20px;background:rgba(255,255,255,.06);border:1.5px solid #8f96e8;border-radius:16px;padding:16px 14px;width:100%;max-width:340px}
+.wheelTitle{font-size:19px;font-weight:800;color:#ffd94d;margin-bottom:4px}
+.wheelNote{font-size:12.5px;color:#aab0e8;line-height:1.6}
+#wheelWrap{position:relative;width:260px;height:260px;margin:10px auto 4px}
+#wheelCv{width:260px;height:260px}
+#wheelPtr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);color:#ffd94d;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.6);z-index:2}
+#spinInfo{font-size:13px;color:#cfd3ff;margin:6px 0 10px}
+#spinBtn{font-size:17px;padding:12px 34px}
+button:disabled{cursor:default}
+#wheelResult{font-size:14.5px;color:#ffe98a;line-height:1.6;margin-top:12px;min-height:22px}
+#prizeBox{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.couponBtn{text-decoration:none;display:inline-block;background:#ff5d7a;color:#fff;box-shadow:0 6px 0 #c23a54;font-size:17px;padding:12px 30px}
+.prodLink{color:#ffd94d;font-size:14.5px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -38,6 +54,9 @@ h1 .hl{color:#ffd94d}
     <p class="sub">🐼 阿宝带队出发<br>选对答案的门，队伍壮大；选错，队员掉队</p>
     <p class="how">👆 点屏幕左 / 右，或用 ← → 方向键选门<br>⏱ 60 秒，3 关越来越难<br>🏆 打败最后的 Boss 队伍通关</p>
     <button class="btn" id="startBtn">开始闯关</button>
+    <button class="btn ghost" id="checkinBtn">📅 每日签到 +20 积分 +1 次抽奖</button>
+    <p class="statline" id="startStats"></p>
+    <p class="statline" id="deviceStats"></p>
     <p class="small">小学口算 · 同步训练<br>淘宝搜索店铺：宇数研析</p>
   </div>
 
@@ -48,7 +67,21 @@ h1 .hl{color:#ffd94d}
     <p class="sub" id="endStats" style="margin-top:8px"></p>
     <button class="btn" id="againBtn">再来一局</button>
     <button class="btn ghost" id="shareBtn">生成成绩图晒一晒</button>
-    <div class="cta">练熟了再来挑战 👇<br><b>淘宝搜索店铺：宇数研析</b><br>《小学数学口算计算天天练》¥19.9<br>《小学数学单位换算专项》¥9.9</div>
+    <div id="wheelBox">
+      <div class="wheelTitle">🎁 幸运大转盘</div>
+      <p class="wheelNote">完成一局可抽奖 1 次 · 每日签到也可得抽奖机会<br>中奖概率：满50减8元券 10% · 满20减3元券 35% · +50游戏积分 25% · 再抽一次 10% · 谢谢参与 20%</p>
+      <div id="wheelWrap"><canvas id="wheelCv" width="300" height="300"></canvas><div id="wheelPtr">▼</div></div>
+      <p id="spinInfo"></p>
+      <button class="btn" id="spinBtn">开始抽奖</button>
+      <p id="wheelResult"></p>
+      <div id="prizeBox" class="hidden">
+        <a class="btn couponBtn" id="couponBtn" href="#" target="_blank" rel="noopener">领券购买</a>
+        <a class="prodLink" id="prizeProdLink" href="#" target="_blank" rel="noopener"></a>
+      </div>
+      <button class="btn ghost" id="exchangeBtn">100 游戏积分兑换 1 次抽奖</button>
+      <p class="statline" id="endPoints"></p>
+    </div>
+    <div class="cta">练熟了再来挑战 👇<br><b>淘宝搜索店铺：宇数研析</b><br><a data-prod="main" href="https://s.taobao.com/search?q=宇数研析" target="_blank" rel="noopener">《小学数学口算计算天天练》¥19.9</a><br><a data-prod="second" href="https://s.taobao.com/search?q=宇数研析" target="_blank" rel="noopener">《小学数学单位换算专项》¥9.9</a></div>
     <p class="small">Prof. Liu, Ph.D., FRSA 原创精编</p>
   </div>
 </div>
@@ -58,6 +91,18 @@ h1 .hl{color:#ffd94d}
 const W=540,H=960,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let S=null,raf=null,lastTs=0;
+
+// ================= CONFIG（上线配置：替换占位链接即可） =================
+// 优惠券领取链接：把 https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=f4026760d2eb4678937a094cb4cecaa8&toolName=shopCoupon / https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=434bc5735b2a4ab6a4d7e91b6fdbd488&toolName=shopCoupon 换成淘宝真实领券链接
+const COUPON_LINKS = { tier3: "https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=f4026760d2eb4678937a094cb4cecaa8&toolName=shopCoupon", tier8: "https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&disableNav=YES&status_bar_transparent=true&sellerId=2219293544437&activityId=434bc5735b2a4ab6a4d7e91b6fdbd488&toolName=shopCoupon" };
+// 商品链接：原文件没有淘宝商品详情页链接，以下为淘宝搜索链接（搜到店铺/商品）
+const PRODUCT_LINKS = {
+  main:   { name: "《小学数学口算计算天天练》", price: "¥19.9", url: "https://s.taobao.com/search?q=宇数研析" },
+  second: { name: "《小学数学单位换算专项》",   price: "¥9.9",  url: "https://s.taobao.com/search?q=宇数研析" }
+};
+const SHOP_SEARCH_PHRASE = "淘宝搜索店铺：宇数研析";
+const LS_KEY = "ysyx_math_gate_v2";
+// ================= /CONFIG =================
 
 // ---------- deterministic-ish question generator ----------
 function genQ(level){
@@ -102,6 +147,7 @@ function endGame(win){
   $('endTitle').textContent = win?'🎉 通关啦！打败了 Boss 队伍！':(S.squad<=0?'😢 队员掉光了，再练练口算吧！':'⏱ 时间到！');
   $('scoreBig').textContent=S.score;
   $('endStats').innerHTML='答对 '+S.correct+' / '+S.total+' 题 · 最终队伍 '+Math.max(S.squad,0)+' 人<br>'+(S.correct>=12?'口算小达人！':S.correct>=7?'很不错，继续加油！':'天天练一练，下次闯得更远');
+  onRunFinished();
   $('endScr').classList.remove('hidden');
   if(raf)cancelAnimationFrame(raf);
   draw();
@@ -182,6 +228,135 @@ function drawGate(x,y,w,h,val,color){
   ctx.fillText(val,x+w/2,y+h/2+20);
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+// ---------- 游戏积分 / 每日签到 / 幸运大转盘（仅 localStorage 本机记录） ----------
+// 概率如实标注：减8元券 10% · 减3元券 35% · +50游戏积分 25% · 再抽一次 10% · 谢谢参与 20%
+const PRIZES=[
+  {key:'tier8', label:'减8元券', sub:'满50可用', color:'#ff5d7a', weight:10},
+  {key:'tier3', label:'减3元券', sub:'满20可用', color:'#ffd94d', weight:35},
+  {key:'points', label:'+50', sub:'游戏积分', color:'#3ecf6e', weight:25},
+  {key:'respin', label:'再抽一次', sub:'机会+1', color:'#4da3ff', weight:10},
+  {key:'thanks', label:'谢谢参与', sub:'再接再厉', color:'#8f96e8', weight:20}
+];
+const TOTAL_W=PRIZES.reduce((s,p)=>s+p.weight,0);
+let _acc=0; PRIZES.forEach(p=>{p.a0=_acc; _acc+=p.weight/TOTAL_W*360; p.a1=_acc;});
+
+const DEF_META={points:0,spins:0,streak:0,lastCheckin:'',totalSpins:0,couponsWon:0};
+let META=loadMeta();
+function loadMeta(){ try{const m=JSON.parse(localStorage.getItem(LS_KEY)); if(m&&typeof m==='object') return Object.assign({},DEF_META,m);}catch(e){} return Object.assign({},DEF_META); }
+function saveMeta(){ try{localStorage.setItem(LS_KEY,JSON.stringify(META));}catch(e){} }
+function todayStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function refreshMetaUI(){
+  const done=META.lastCheckin===todayStr();
+  const cb=$('checkinBtn');
+  cb.textContent=done?'✅ 今日已签到 · 连续 '+META.streak+' 天':'📅 每日签到 +20 积分 +1 次抽奖';
+  cb.disabled=done; cb.style.opacity=done?0.6:1;
+  $('startStats').textContent='🎮 游戏积分 '+META.points+' · 🎁 抽奖机会 '+META.spins+' 次 · 🔥 连续签到 '+META.streak+' 天';
+  $('deviceStats').textContent='本机记录：已抽奖 '+META.totalSpins+' 次 · 已赢优惠券 '+META.couponsWon+' 张';
+  $('spinInfo').textContent='当前抽奖机会 '+META.spins+' 次 · 游戏积分 '+META.points;
+  $('endPoints').textContent='本机记录：已抽奖 '+META.totalSpins+' 次 · 已赢优惠券 '+META.couponsWon+' 张 · 游戏积分仅在本游戏内使用';
+  const eb=$('exchangeBtn');
+  eb.disabled=META.points<100; eb.style.opacity=META.points<100?0.6:1;
+  $('spinBtn').textContent=META.spins>0?'开始抽奖（剩 '+META.spins+' 次）':'开始抽奖（暂无机会）';
+}
+function doCheckin(){
+  const today=todayStr();
+  if(META.lastCheckin===today) return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  META.streak=(META.lastCheckin===todayStr(y))?META.streak+1:1;
+  META.lastCheckin=today;
+  META.points+=20; META.spins+=1;
+  saveMeta(); refreshMetaUI();
+}
+function onRunFinished(){ // 完成一局：+10 游戏积分、+1 次抽奖机会
+  META.points+=10; META.spins+=1; saveMeta();
+  $('wheelResult').textContent='本局奖励已到账：+10 游戏积分、+1 次抽奖机会，点「开始抽奖」试试手气！';
+  $('prizeBox').classList.add('hidden');
+  refreshMetaUI();
+}
+function doExchange(){ // 100 游戏积分 = +1 次抽奖
+  if(META.points<100){ $('wheelResult').textContent='游戏积分不足 100，签到、闯关和抽奖都能攒积分。'; return; }
+  META.points-=100; META.spins+=1; saveMeta(); refreshMetaUI();
+  $('wheelResult').textContent='兑换成功：-100 游戏积分，+1 次抽奖机会！';
+}
+
+// ----- wheel -----
+const wcv=$('wheelCv'), wctx=wcv.getContext('2d');
+let wheelRot=0, spinning=false;
+function drawWheel(){
+  const cx=150, cy=150, R=142;
+  wctx.clearRect(0,0,300,300);
+  PRIZES.forEach(p=>{
+    const a0=(wheelRot+p.a0)*Math.PI/180, a1=(wheelRot+p.a1)*Math.PI/180;
+    wctx.beginPath(); wctx.moveTo(cx,cy); wctx.arc(cx,cy,R,a0,a1); wctx.closePath();
+    wctx.fillStyle=p.color; wctx.fill();
+    wctx.strokeStyle='rgba(15,18,38,.55)'; wctx.lineWidth=2; wctx.stroke();
+    const mid=(a0+a1)/2;
+    wctx.save(); wctx.translate(cx,cy); wctx.rotate(mid);
+    wctx.textAlign='right';
+    wctx.fillStyle=(p.key==='tier3')?'#5a4300':'#ffffff';
+    wctx.font='800 17px sans-serif'; wctx.fillText(p.label,R-12,-2);
+    wctx.font='600 11px sans-serif'; wctx.fillText(p.sub,R-12,14);
+    wctx.restore();
+  });
+  wctx.beginPath(); wctx.arc(cx,cy,30,0,Math.PI*2); wctx.fillStyle='#ffd94d'; wctx.fill();
+  wctx.strokeStyle='#c9a227'; wctx.lineWidth=3; wctx.stroke();
+  wctx.fillStyle='#221a00'; wctx.font='800 15px sans-serif'; wctx.textAlign='center';
+  wctx.fillText('抽奖',cx,cy+5);
+}
+function pickPrize(){
+  let r=Math.random()*TOTAL_W;
+  for(const p of PRIZES){ if(r<p.weight) return p; r-=p.weight; }
+  return PRIZES[PRIZES.length-1];
+}
+function spinWheel(){
+  if(spinning) return;
+  if(META.spins<=0){ $('wheelResult').textContent='暂无抽奖机会：完成一局 +1 次，每日签到 +1 次，也可用 100 游戏积分兑换 1 次。'; return; }
+  spinning=true;
+  META.spins--; META.totalSpins++; saveMeta(); refreshMetaUI();
+  $('prizeBox').classList.add('hidden');
+  const prize=pickPrize();
+  const pad=3, span=prize.a1-prize.a0;
+  const phi=prize.a0+pad+Math.random()*Math.max(1,span-2*pad); // 停在指针（顶部）处的轮盘角度
+  let target=(-90-phi)%360; if(target<0)target+=360;
+  const cur=((wheelRot%360)+360)%360;
+  const delta=(target-cur+360)%360;
+  const startRot=wheelRot, endRot=wheelRot+360*5+delta, dur=3600, t0=performance.now();
+  $('wheelResult').textContent='转动中…';
+  $('spinBtn').disabled=true;
+  (function anim(now){
+    const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,3);
+    wheelRot=startRot+(endRot-startRot)*e;
+    drawWheel();
+    if(t<1) requestAnimationFrame(anim);
+    else { spinning=false; $('spinBtn').disabled=false; applyPrize(prize); }
+  })(t0);
+}
+function applyPrize(p){
+  let msg='';
+  if(p.key==='tier8'||p.key==='tier3'){
+    META.couponsWon++;
+    const isT8=p.key==='tier8';
+    msg='🎉 恭喜抽中'+(isT8?'满50减8元券':'满20减3元券')+'！点下方按钮领券购买：';
+    const cb=$('couponBtn');
+    cb.href=isT8?COUPON_LINKS.tier8:COUPON_LINKS.tier3;
+    cb.textContent=isT8?'领券购买（满50减8元券）':'领券购买（满20减3元券）';
+    const pl=$('prizeProdLink');
+    pl.href=PRODUCT_LINKS.main.url;
+    pl.textContent='搭配购买：'+PRODUCT_LINKS.main.name+' '+PRODUCT_LINKS.main.price+' ›';
+    $('prizeBox').classList.remove('hidden');
+  } else if(p.key==='points'){ META.points+=50; msg='🎉 +50 游戏积分！攒满 100 游戏积分可兑换 1 次抽奖。'; }
+  else if(p.key==='respin'){ META.spins+=1; msg='🎉 再抽一次！抽奖机会 +1，继续点「开始抽奖」。'; }
+  else { msg='谢谢参与～ 完成一局或每日签到都能再得抽奖机会。'; }
+  $('wheelResult').textContent=msg;
+  saveMeta(); refreshMetaUI();
+}
+$('checkinBtn').addEventListener('click',doCheckin);
+$('spinBtn').addEventListener('click',spinWheel);
+$('exchangeBtn').addEventListener('click',doExchange);
+document.querySelectorAll('[data-prod]').forEach(a=>{ const k=a.getAttribute('data-prod'); if(PRODUCT_LINKS[k]) a.href=PRODUCT_LINKS[k].url; });
+drawWheel(); refreshMetaUI();
 
 // ---------- share score card ----------
 $('shareBtn').addEventListener('click',()=>{
