@@ -1,8 +1,173 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>宇数研析 · 数学小游戏</title>
-<style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px 20px;background:#fdf6ec;color:#333}a{display:block;margin:18px auto;max-width:320px;padding:16px;background:#ff7a45;color:#fff;border-radius:12px;text-decoration:none;font-size:18px}</style></head>
-<body><h1>🎓 宇数研析 · 数学小游戏</h1>
-<a href="math/">🧮 数学大闯关（小学口算）</a>
-<a href="formula/">📐 公式大闯关（考研公式）</a>
-<p>淘宝搜索店铺：宇数研析</p></body></html>
+<title>宇数研析 · 数学游戏活动中心</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;padding:28px 16px 40px;background:#fdf6ec;color:#333}
+.wrap{max-width:480px;margin:0 auto;text-align:center}
+h1{font-size:26px;margin:6px 0 4px}
+.sub{color:#8a6d4f;font-size:14px;margin:0 0 20px}
+a.game{display:block;margin:14px auto;padding:16px;background:#ff7a45;color:#fff;border-radius:12px;text-decoration:none;font-size:18px;font-weight:700;box-shadow:0 4px 0 #d95f2e}
+a.game:active{transform:translateY(2px);box-shadow:0 2px 0 #d95f2e}
+.panel{background:#fff;border:1.5px solid #f0ddba;border-radius:14px;padding:16px 16px 10px;margin:20px auto;text-align:left;box-shadow:0 2px 8px rgba(180,130,60,.08)}
+.panel h2{font-size:18px;margin:0 0 4px;text-align:center}
+.panel .note{font-size:12.5px;color:#a08b6d;text-align:center;margin:0 0 10px;line-height:1.6}
+.mission{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px dashed #f0ddba}
+.mission:first-of-type{border-top:none}
+.m-info{flex:1;min-width:0}
+.m-name{font-size:15.5px;font-weight:700}
+.m-desc{font-size:12.5px;color:#a08b6d;line-height:1.5}
+.m-pts{color:#ff7a45;font-weight:800;font-size:14px;white-space:nowrap}
+.m-btn{border:none;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.m-btn.claim{background:#ffd94d;color:#5a4300;box-shadow:0 3px 0 #c9a227}
+.m-btn.claim:active{transform:translateY(2px);box-shadow:0 1px 0 #c9a227}
+.m-btn.share{background:#fff;color:#ff7a45;border:1.5px solid #ff7a45}
+.m-state{font-size:13.5px;color:#b3a58f;white-space:nowrap;font-weight:700}
+.m-state.done{color:#3aa655}
+.pointsBig{font-size:20px;font-weight:800;text-align:center;margin:4px 0}
+.pointsBig b{color:#ff7a45;font-size:28px}
+.ex-btn{display:block;width:100%;border:none;border-radius:12px;padding:13px;background:#ff7a45;color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #d95f2e;margin:8px 0 6px}
+.ex-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #d95f2e}
+.ex-btn:disabled{background:#e5d9c5;color:#a08b6d;box-shadow:none;cursor:default;transform:none}
+.msg{font-size:13.5px;color:#3aa655;text-align:center;min-height:20px;margin:4px 0 8px;line-height:1.6}
+a.coupon{display:flex;justify-content:space-between;align-items:center;margin:10px auto;padding:12px 16px;background:#fff5f7;border:1.5px solid #ff5d7a;border-radius:12px;color:#c23a54;text-decoration:none;font-size:15px;font-weight:700}
+a.coupon span:last-child{background:#ff5d7a;color:#fff;border-radius:999px;padding:4px 14px;font-size:13px}
+.footer{margin-top:26px;font-size:15px;color:#8a6d4f;line-height:1.9}
+.footer .tiny{font-size:12px;color:#bfae94}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:rgba(40,30,15,.92);color:#fff;font-size:14px;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style></head>
+<body>
+<div class="wrap">
+  <h1>🎓 宇数研析 · 数学游戏活动中心</h1>
+  <p class="sub">玩游戏 · 做任务 · 攒活动积分 · 抽店铺优惠券</p>
+
+  <a class="game" href="math/">🧮 数学大闯关（小学口算）</a>
+  <a class="game" href="formula/">📐 公式大闯关（考研公式）</a>
+
+  <div class="panel">
+    <h2>📋 今日任务</h2>
+    <p class="note">每天 0 点刷新 · 在游戏中完成任务后，回到本页领取活动积分</p>
+    <div id="missionList"></div>
+  </div>
+
+  <div class="panel">
+    <h2>⭐ 活动积分</h2>
+    <p class="pointsBig">当前活动积分 <b id="hubPoints">0</b></p>
+    <p class="note" id="pendingLine"></p>
+    <button class="ex-btn" id="exchangeBtn">100 活动积分兑换 1 次抽奖机会</button>
+    <p class="msg" id="exchangeMsg"></p>
+    <p class="note">兑换的抽奖机会会在你下次打开任意一款游戏时自动到账，可在该游戏的幸运大转盘使用。</p>
+  </div>
+
+  <div class="panel">
+    <h2>🎁 店铺优惠券</h2>
+    <p class="note">在两个游戏的「幸运大转盘」里可以抽中宇数研析淘宝店优惠券：<b>满20减3元券</b>、<b>满50减8元券</b>，全店通用。下面是同一批券的直接领取入口：</p>
+    <a class="coupon" href="https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&amp;disableNav=YES&amp;status_bar_transparent=true&amp;sellerId=2219293544437&amp;activityId=f4026760d2eb4678937a094cb4cecaa8&amp;toolName=shopCoupon" target="_blank" rel="noopener"><span>🧮 数学大闯关 · 满20减3元券</span><span>领取</span></a>
+    <a class="coupon" href="https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&amp;disableNav=YES&amp;status_bar_transparent=true&amp;sellerId=2219293544437&amp;activityId=434bc5735b2a4ab6a4d7e91b6fdbd488&amp;toolName=shopCoupon" target="_blank" rel="noopener"><span>🧮 数学大闯关 · 满50减8元券</span><span>领取</span></a>
+    <a class="coupon" href="https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&amp;disableNav=YES&amp;status_bar_transparent=true&amp;sellerId=2219293544437&amp;activityId=dc76070a72ca4b0eb39a4a863c4f70cc&amp;toolName=shopCoupon" target="_blank" rel="noopener"><span>📐 公式大闯关 · 满20减3元券</span><span>领取</span></a>
+    <a class="coupon" href="https://pages.tmall.com/wow/a/act/tmall/dailygroup/16355/16802/wupr?wh_pid=daily-465056&amp;disableNav=YES&amp;status_bar_transparent=true&amp;sellerId=2219293544437&amp;activityId=12c8bd396bff42c59680d254657137ba&amp;toolName=shopCoupon" target="_blank" rel="noopener"><span>📐 公式大闯关 · 满50减8元券</span><span>领取</span></a>
+  </div>
+
+  <p class="footer">淘宝搜索店铺：宇数研析<br><span class="tiny">活动积分、任务进度与抽奖机会仅记录在本机浏览器中，换设备或清缓存会清零。</span></p>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ---------- 活动中心共享状态（与两个游戏同源共享 localStorage: ysyx_hub_v1） ----------
+const HUB_KEY='ysyx_hub_v1';
+const $=id=>document.getElementById(id);
+function todayStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function hubDef(){ return {lastCheckin:'',streak:0,missions:{date:todayStr(),checkin:false,finishAny:false,playMath:false,playFormula:false,share:false,claimed:{checkin:false,finish:false,both:false,share:false}},hubPoints:0,pendingSpins:0}; }
+function hubLoad(){
+  let h=hubDef();
+  try{
+    const raw=JSON.parse(localStorage.getItem(HUB_KEY));
+    if(raw&&typeof raw==='object'){
+      h=Object.assign(hubDef(),raw);
+      h.missions=Object.assign(hubDef().missions,raw.missions||{});
+      h.missions.claimed=Object.assign({checkin:false,finish:false,both:false,share:false},(raw.missions||{}).claimed||{});
+    }
+  }catch(e){}
+  if(h.missions.date!==todayStr()){
+    const keep={hubPoints:h.hubPoints,pendingSpins:h.pendingSpins,lastCheckin:h.lastCheckin,streak:h.streak};
+    h=hubDef(); h.hubPoints=keep.hubPoints; h.pendingSpins=keep.pendingSpins; h.lastCheckin=keep.lastCheckin; h.streak=keep.streak;
+    hubSave(h);
+  }
+  return h;
+}
+function hubSave(h){ try{localStorage.setItem(HUB_KEY,JSON.stringify(h));}catch(e){} }
+
+const MISSIONS=[
+  {key:'checkin', claimKey:'checkin', name:'每日签到', desc:'在任意一款游戏里点「每日签到」', pts:20, done:h=>h.missions.checkin},
+  {key:'finish', claimKey:'finish', name:'完成任意一局', desc:'在任意一款游戏里打完一局（通关或时间到）', pts:30, done:h=>h.missions.finishAny},
+  {key:'both', claimKey:'both', name:'两个游戏各玩一局', desc:'', pts:50, done:h=>h.missions.playMath&&h.missions.playFormula, progress:h=>'数学大闯关 '+(h.missions.playMath?'✅':'⬜')+' · 公式大闯关 '+(h.missions.playFormula?'✅':'⬜')},
+  {key:'share', claimKey:'share', name:'分享活动页', desc:'把活动中心分享给一起备考的伙伴', pts:20, done:h=>h.missions.share, share:true}
+];
+
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+function render(){
+  const h=hubLoad(), m=h.missions, c=m.claimed;
+  const list=$('missionList'); list.innerHTML='';
+  MISSIONS.forEach(ms=>{
+    const done=ms.done(h), claimed=!!c[ms.claimKey];
+    const row=document.createElement('div'); row.className='mission';
+    const info=document.createElement('div'); info.className='m-info';
+    const desc=ms.progress?ms.progress(h):ms.desc;
+    info.innerHTML='<div class="m-name">'+ms.name+'</div>'+(desc?'<div class="m-desc">'+desc+'</div>':'');
+    row.appendChild(info);
+    const pts=document.createElement('span'); pts.className='m-pts'; pts.textContent='+'+ms.pts+' 积分'; row.appendChild(pts);
+    if(ms.share&&!done){
+      const sb=document.createElement('button'); sb.className='m-btn share'; sb.textContent='去分享';
+      sb.addEventListener('click',doShare); row.appendChild(sb);
+    }
+    if(claimed){
+      const s=document.createElement('span'); s.className='m-state done'; s.textContent='已领取'; row.appendChild(s);
+    } else if(done){
+      const b=document.createElement('button'); b.className='m-btn claim'; b.textContent='领取';
+      b.addEventListener('click',()=>claim(ms.claimKey,ms.pts)); row.appendChild(b);
+    } else {
+      const s=document.createElement('span'); s.className='m-state'; s.textContent='未完成'; row.appendChild(s);
+    }
+    list.appendChild(row);
+  });
+  $('hubPoints').textContent=h.hubPoints;
+  $('pendingLine').textContent=h.pendingSpins>0?'🎁 有 '+h.pendingSpins+' 次待到账抽奖机会，打开任意一款游戏即可到账':'';
+  const eb=$('exchangeBtn');
+  eb.disabled=h.hubPoints<100;
+  eb.textContent=h.hubPoints<100?'100 活动积分兑换 1 次抽奖机会（还差 '+(100-h.hubPoints)+' 积分）':'100 活动积分兑换 1 次抽奖机会';
+}
+function claim(claimKey,pts){
+  const h=hubLoad();
+  if(h.missions.claimed[claimKey]){ render(); return; }
+  h.missions.claimed[claimKey]=true; h.hubPoints+=pts; hubSave(h);
+  toast('已领取 +'+pts+' 活动积分');
+  render();
+}
+async function doShare(){
+  const h=hubLoad(); h.missions.share=true; hubSave(h); // 点了分享即记为完成
+  const data={title:'宇数研析 · 数学游戏活动中心', text:'来玩数学大闯关、公式大闯关：完成今日任务攒积分，还能在幸运大转盘抽淘宝店优惠券！', url:location.href};
+  if(navigator.share){
+    try{ await navigator.share(data); }catch(e){ /* 用户取消分享也已记录任务 */ }
+  } else {
+    try{ await navigator.clipboard.writeText(data.text+' '+data.url); toast('链接已复制，去粘贴分享给朋友吧'); }
+    catch(e){ toast('已记下分享任务，复制本页链接即可分享'); }
+  }
+  render();
+}
+$('exchangeBtn').addEventListener('click',()=>{
+  const h=hubLoad();
+  if(h.hubPoints<100){ $('exchangeMsg').textContent='活动积分不足 100，先完成今日任务攒积分吧。'; return; }
+  h.hubPoints-=100; h.pendingSpins+=1; hubSave(h);
+  $('exchangeMsg').textContent='兑换成功！下次打开任意一款游戏时，抽奖机会自动到账。';
+  render();
+});
+render();
+</script>
+</body></html>

@@ -271,6 +271,7 @@ function doCheckin(){
 }
 function onRunFinished(){ // 完成一局：+10 游戏积分、+1 次抽奖机会
   META.points+=10; META.spins+=1; saveMeta();
+  hubMark('finishMath'); // 活动中心：今日任务进度（完成一局 / 玩过本游戏）
   $('wheelResult').textContent='本局奖励已到账：+10 游戏积分、+1 次抽奖机会，点「开始抽奖」试试手气！';
   $('prizeBox').classList.add('hidden');
   refreshMetaUI();
@@ -280,6 +281,45 @@ function doExchange(){ // 100 游戏积分 = +1 次抽奖
   META.points-=100; META.spins+=1; saveMeta(); refreshMetaUI();
   $('wheelResult').textContent='兑换成功：-100 游戏积分，+1 次抽奖机会！';
 }
+
+// ---------- 活动中心共享状态（与活动中心页同源共享 localStorage: ysyx_hub_v1） ----------
+const HUB_KEY='ysyx_hub_v1';
+function hubDef(){ return {lastCheckin:'',streak:0,missions:{date:todayStr(),checkin:false,finishAny:false,playMath:false,playFormula:false,share:false,claimed:{checkin:false,finish:false,both:false,share:false}},hubPoints:0,pendingSpins:0}; }
+function hubLoad(){
+  let h=hubDef();
+  try{
+    const raw=JSON.parse(localStorage.getItem(HUB_KEY));
+    if(raw&&typeof raw==='object'){
+      h=Object.assign(hubDef(),raw);
+      h.missions=Object.assign(hubDef().missions,raw.missions||{});
+      h.missions.claimed=Object.assign({checkin:false,finish:false,both:false,share:false},(raw.missions||{}).claimed||{});
+    }
+  }catch(e){}
+  if(h.missions.date!==todayStr()){ // 跨天：任务进度清零，活动积分/待领抽奖机会/签到记录保留
+    const keep={hubPoints:h.hubPoints,pendingSpins:h.pendingSpins,lastCheckin:h.lastCheckin,streak:h.streak};
+    h=hubDef(); h.hubPoints=keep.hubPoints; h.pendingSpins=keep.pendingSpins; h.lastCheckin=keep.lastCheckin; h.streak=keep.streak;
+    hubSave(h);
+  }
+  return h;
+}
+function hubSave(h){ try{localStorage.setItem(HUB_KEY,JSON.stringify(h));}catch(e){} }
+function hubMark(what){
+  const h=hubLoad(), today=todayStr();
+  if(what==='checkin'){
+    if(h.lastCheckin!==today){ const y=new Date(); y.setDate(y.getDate()-1); h.streak=(h.lastCheckin===todayStr(y))?h.streak+1:1; h.lastCheckin=today; }
+    h.missions.checkin=true;
+  }
+  else if(what==='finishMath'){ h.missions.finishAny=true; h.missions.playMath=true; }
+  else if(what==='finishFormula'){ h.missions.finishAny=true; h.missions.playFormula=true; }
+  else if(what==='share'){ h.missions.share=true; }
+  hubSave(h);
+}
+$('checkinBtn').addEventListener('click',()=>hubMark('checkin')); // 与游戏内签到同步记入活动中心任务
+$('shareBtn').addEventListener('click',()=>hubMark('share'));     // 生成成绩图 = 一次分享动作
+(function hubConsumeSpins(){ // 打开游戏时，把活动中心兑换的抽奖机会转入本游戏余额（只转一次）
+  const h=hubLoad();
+  if(h.pendingSpins>0){ META.spins+=h.pendingSpins; h.pendingSpins=0; hubSave(h); saveMeta(); }
+})();
 
 // ----- wheel -----
 const wcv=$('wheelCv'), wctx=wcv.getContext('2d');
